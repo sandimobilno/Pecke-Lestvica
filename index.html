@@ -153,6 +153,12 @@
         let currentData = [];
         let activeTab = 'pohodi';
 
+        function isSheetErrorValue(val) {
+            if (val == null) return false;
+            const s = String(val).trim().toUpperCase();
+            return s === '#VALUE!' || s === '#N/A' || s === '#REF!' || s === '#NAME?' || s === '#DIV/0!' || s === '#NUM!' || s === '#ERROR!' || s === '#NULL!';
+        }
+
         function switchTab(tab) {
             activeTab = tab;
             document.querySelectorAll('[id^="tab-"]').forEach(el => el.classList.remove('active-tab'));
@@ -188,8 +194,10 @@
         function processAndRenderData(rows) {
             const dataRows = rows.filter(row => {
                 const imaUvrstitvov = row[0] && !isNaN(parseInt(row[0]));
-                const imaIme = row[1] && row[1].trim() !== '';
-                return imaUvrstitvov && imaIme;
+                const imeRaw = row[1] ? String(row[1]).trim() : '';
+                const imaIme = imeRaw !== '' && !isSheetErrorValue(imeRaw);
+                const brezNapake = !isSheetErrorValue(row[0]) && !isSheetErrorValue(row[2]) && !isSheetErrorValue(row[3]);
+                return imaUvrstitvov && imaIme && brezNapake;
             });
             currentData = dataRows;
             renderTable(currentData);
@@ -198,6 +206,12 @@
         function renderTable(data) {
             const tbody = document.getElementById('table-body');
             tbody.innerHTML = '';
+
+            if (currentData.length === 0) {
+                tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-slate-500 font-medium">Čakamo na prvi vzpon!</td></tr>`;
+                document.getElementById('total-sum-value').innerText = '0';
+                return;
+            }
 
             if (data.length === 0) {
                 tbody.innerHTML = `<tr><td colspan="4" class="text-center py-8 text-slate-400">Ni najdenih rezultatov.</td></tr>`;
