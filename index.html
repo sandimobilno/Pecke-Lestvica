@@ -236,49 +236,53 @@
             };
 
             let latestTodayIndex = -1;
-            let maxMinutesFound = -1;
-            
-            // Predhodna obdelava datumov za določitev današnjih vnosov
-            const todayFlags = data.map((row, index) => {
-                const zadnjiObisk = row[3] || '';
-                if (!zadnjiObisk) return false;
-                
-                const cleanStr = zadnjiObisk.toLowerCase();
-                let isToday = false;
+let maxSecondsFound = -1;
 
-                for (let [mesecStr, mesecIdx] of Object.entries(slovenskiMeseci)) {
-                    if (cleanStr.includes(mesecStr)) {
-                        const match = cleanStr.match(new RegExp(`(\\d{1,2})\\.?\\s*${mesecStr}`));
-                        if (match && parseInt(match[1], 10) === currentDay && mesecIdx === currentMonth) {
-                            isToday = true;
-                        }
-                        break;
-                    }
-                }
+// Predhodna obdelava datumov za določitev današnjih vnosov
+const todayFlags = data.map((row, index) => {
+    const zadnjiObisk = row[3] || '';
+    if (!zadnjiObisk) return false;
 
-                if (!isToday) {
-                    const parts = cleanStr.split(/[\.\-\/]\s*/);
-                    if (parts.length >= 3) {
-                        const d = parseInt(parts[0].length === 4 ? parts[2] : parts[0], 10);
-                        const m = parseInt(parts[1], 10) - 1;
-                        const y = parseInt(parts[0].length === 4 ? parts[0] : parts[2], 10);
-                        if (y === currentYear && m === currentMonth && d === currentDay) isToday = true;
-                    }
-                }
+    const cleanStr = zadnjiObisk.toLowerCase();
+    let isToday = false;
 
-                if (isToday) {
-                    const matchTime = zadnjiObisk.match(/(\d{1,2}):(\d{2})/);
-                    if (matchTime) {
-                        const minutes = parseInt(matchTime[1], 10) * 60 + parseInt(matchTime[2], 10);
-                        if (minutes > maxMinutesFound) {
-                            maxMinutesFound = minutes;
-                            latestTodayIndex = index;
-                        }
-                    }
-                }
+    for (let [mesecStr, mesecIdx] of Object.entries(slovenskiMeseci)) {
+        if (cleanStr.includes(mesecStr)) {
+            const match = cleanStr.match(new RegExp(`(\\d{1,2})\\.?\\s*${mesecStr}`));
+            if (match && parseInt(match[1], 10) === currentDay && mesecIdx === currentMonth) {
+                isToday = true;
+            }
+            break;
+        }
+    }
 
-                return isToday;
-            });
+    if (!isToday) {
+        const parts = cleanStr.split(/[\.\-\/]\s*/);
+        if (parts.length >= 3) {
+            const d = parseInt(parts[0].length === 4 ? parts[2] : parts[0], 10);
+            const m = parseInt(parts[1], 10) - 1;
+            const y = parseInt(parts[0].length === 4 ? parts[0] : parts[2], 10);
+            if (y === currentYear && m === currentMonth && d === currentDay) isToday = true;
+        }
+    }
+
+    if (isToday) {
+        const matchTime = zadnjiObisk.match(/(\d{1,2}):(\d{2})(?::(\d{2}))?/);
+        if (matchTime) {
+            const hours = parseInt(matchTime[1], 10);
+            const mins = parseInt(matchTime[2], 10);
+            const secs = matchTime[3] ? parseInt(matchTime[3], 10) : 0;
+            const totalSeconds = hours * 3600 + mins * 60 + secs;
+
+            if (totalSeconds >= maxSecondsFound) {
+                maxSecondsFound = totalSeconds;
+                latestTodayIndex = index;
+            }
+        }
+    }
+
+    return isToday;
+});
 
             let totalVzponov = 0;
 
